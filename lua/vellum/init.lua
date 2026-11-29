@@ -42,10 +42,22 @@ api.nvim_set_decoration_provider(ns, {
   on_line = function(_, _, buf, row)
     for _, m in ipairs(S.rows[row + 1] or {}) do
       local turning = spinner(m)
+
+      -- Enable native OSC 8 hyperlinks for external URLs.
+      local url = type(m[5]) == "string"
+        and m[5]:match("^https?://")
+        and m[5] or nil
+
       api.nvim_buf_set_extmark(buf, ns, row, m[1] + S.margin, {
-        end_col = m[2] + S.margin, hl_group = m[3], priority = m[4], ephemeral = true,
-        virt_text = turning, virt_text_pos = turning and 'overlay' or nil,
+        end_col = m[2] + S.margin,
+        hl_group = m[3],
+        priority = m[4],
+        ephemeral = true,
+        virt_text = turning,
+        virt_text_pos = turning and 'overlay' or nil,
+        url = url,
       })
+
       -- an image is sent to the terminal when a row of it is first drawn
       local id = image.id_of(m[3])
       if id then image.show(id) end

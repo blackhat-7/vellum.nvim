@@ -51,11 +51,12 @@ local tmux_problem
 local function detect()
   local env = (vim.env.TERM or '') .. (vim.env.TERM_PROGRAM or '')
   local local_term = vim.env.KITTY_WINDOW_ID or vim.env.GHOSTTY_RESOURCES_DIR or env:find('kitty') or env:find('ghostty')
+    or (vim.env.TERM_PROGRAM == 'rex' and true or nil)
   local client = vim.env.TMUX and tmux({ 'display', '-p', '#{client_termtype}\t#{client_termfeatures}\t#{client_termname}' }) or ''
   local kind, features, name = unpack(vim.split(client, '\t'))
   local attached = (kind or ''):lower()
   M.supported = vim.api.nvim_ui_send ~= nil
-    and (local_term or attached:find('kitty') or attached:find('ghostty')) ~= nil
+    and (local_term or attached:find('kitty') or attached:find('ghostty') or attached:find('rex')) ~= nil
   tmux_problem = nil
   if not M.supported or not vim.env.TMUX then return end
   if features and not features:find('RGB') then

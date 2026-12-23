@@ -28,6 +28,31 @@ local function check(name, ok, detail)
   end
 end
 
+do
+  local keys = { 'TERM', 'TERM_PROGRAM', 'TMUX', 'KITTY_WINDOW_ID', 'GHOSTTY_RESOURCES_DIR' }
+  local saved = {}
+  for _, key in ipairs(keys) do saved[key] = vim.env[key]; vim.env[key] = nil end
+  vim.env.TERM, vim.env.TERM_PROGRAM = 'xterm-256color', 'rex'
+  image.reset()
+  check('Rex images supported after reset', image.supported == (vim.api.nvim_ui_send ~= nil))
+  vim.env.TERM_PROGRAM = 'other'
+  image.reset()
+  check('unknown terminal images unsupported', not image.supported)
+  vim.env.TERM_PROGRAM, vim.env.TMUX = 'rex', 'test'
+  local system = vim.system
+  vim.system = function() return { wait = function() return { code = 0, stdout = 'xterm-256color\tRGB\txterm-256color' } end } end
+  image.reset()
+  check('Rex inside tmux detected', image.supported == (vim.api.nvim_ui_send ~= nil))
+  vim.env.TERM_PROGRAM = 'other'
+  vim.system = function() return { wait = function() return { code = 0, stdout = 'rex\tRGB\trex' } end } end
+  image.reset()
+  check('attached Rex inside tmux detected', image.supported == (vim.api.nvim_ui_send ~= nil))
+  vim.system = system
+  for _, key in ipairs(keys) do vim.env[key] = saved[key] end
+  image.reset()
+  image.supported = false
+end
+
 local function doc(text, width)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, '\n'))
